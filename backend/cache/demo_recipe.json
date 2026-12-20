@@ -1,0 +1,206 @@
+{
+  "title": "Gajar Ka Halwa",
+  "description": "Traditional slow-simmered Indian carrot pudding enriched with full-fat milk, ghee, khoya, cardamom, and nuts. Illustrative demo recipe showing how Andaaz Se translates intuitive Hindi/Hinglish cooking cues into structured measurements (not sourced from an actual recorded video).",
+  "servings": 6,
+  "prep_time_minutes": 20,
+  "cook_time_minutes": 65,
+  "language_detected": "Hinglish",
+  "ingredients": [
+    {
+      "name": "Carrots (gajar)",
+      "quantity_value": 1.0,
+      "unit": "kg",
+      "original_phrase": "Ek kilo laal gajar le lo",
+      "estimation_method": "stated",
+      "confidence": "high",
+      "timestamp_seconds": 5
+    },
+    {
+      "name": "Ghee",
+      "quantity_value": 4.0,
+      "unit": "tbsp",
+      "original_phrase": "Ab thoda sa ghee daalo",
+      "estimation_method": "seen_in_video",
+      "confidence": "medium",
+      "timestamp_seconds": 85
+    },
+    {
+      "name": "Full-fat milk",
+      "quantity_value": 1.0,
+      "unit": "L",
+      "original_phrase": "Ek litre full-cream doodh",
+      "estimation_method": "stated",
+      "confidence": "high",
+      "timestamp_seconds": 145
+    },
+    {
+      "name": "Sugar",
+      "quantity_value": 0.75,
+      "unit": "cup",
+      "original_phrase": "Cheeni andaaz se, jitna meetha pasand ho",
+      "estimation_method": "inferred",
+      "confidence": "low",
+      "timestamp_seconds": 290
+    },
+    {
+      "name": "Khoya (mawa)",
+      "quantity_value": 200.0,
+      "unit": "g",
+      "original_phrase": "Ek katori khoya haath se masal ke",
+      "estimation_method": "seen_in_video",
+      "confidence": "medium",
+      "timestamp_seconds": 335
+    },
+    {
+      "name": "Cardamom (elaichi)",
+      "quantity_value": 0.5,
+      "unit": "tsp",
+      "original_phrase": "Ek chutki pisi hui elaichi",
+      "estimation_method": "inferred",
+      "confidence": "low",
+      "timestamp_seconds": 375
+    },
+    {
+      "name": "Cashews",
+      "quantity_value": 2.0,
+      "unit": "tbsp",
+      "original_phrase": "Ek mutthi kaju",
+      "estimation_method": "seen_in_video",
+      "confidence": "medium",
+      "timestamp_seconds": 395
+    },
+    {
+      "name": "Almonds",
+      "quantity_value": 2.0,
+      "unit": "tbsp",
+      "original_phrase": "Thode badam mota kaat ke",
+      "estimation_method": "seen_in_video",
+      "confidence": "medium",
+      "timestamp_seconds": 402
+    },
+    {
+      "name": "Raisins",
+      "quantity_value": 1.5,
+      "unit": "tbsp",
+      "original_phrase": "Bas itni kishmish",
+      "estimation_method": "seen_in_video",
+      "confidence": "medium",
+      "timestamp_seconds": 410
+    },
+    {
+      "name": "Pistachios",
+      "quantity_value": 1.0,
+      "unit": "tbsp",
+      "original_phrase": "Upar se thode pista sajaane ke liye",
+      "estimation_method": "inferred",
+      "confidence": "low",
+      "timestamp_seconds": 455
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "instruction": "Wash, peel, and coarsely grate the red carrots (gajar) into even strands.",
+      "duration_minutes": 15.0,
+      "visual_cue": "Bright red, moist carrot ribbons piled loosely in a large bowl",
+      "original_phrase": "Gajar ko achhe se kaddukas kar lo.",
+      "timestamp_seconds": 12
+    },
+    {
+      "number": 2,
+      "instruction": "Roughly chop the cashews, almonds, and pistachios, rinse the raisins lightly, and crumble the khoya (mawa) by hand.",
+      "duration_minutes": 5.0,
+      "visual_cue": "Evenly cracked nuts and soft, crumbly khoya with no large lumps",
+      "original_phrase": "Meva mota kaat lo aur khoya haath se choor lo.",
+      "timestamp_seconds": 55
+    },
+    {
+      "number": 3,
+      "instruction": "Heat the ghee in a heavy-bottomed pan (kadhai) over medium flame until melted and gently shimmering.",
+      "duration_minutes": 1.5,
+      "visual_cue": "Clear golden ghee with a light sheen across the base of the pan",
+      "original_phrase": "Ab thoda sa ghee daalo.",
+      "timestamp_seconds": 85
+    },
+    {
+      "number": 4,
+      "instruction": "Add the grated carrots and sauté (bhoonna) gently until coated in ghee and slightly softened.",
+      "duration_minutes": 7.0,
+      "visual_cue": "Carrots turn glossy, shrink slightly, and release a faint sweet aroma",
+      "original_phrase": "Gajar ko ghee mein achhe se mila ke bhuno.",
+      "timestamp_seconds": 102
+    },
+    {
+      "number": 5,
+      "instruction": "Pour in the full-fat milk and stir from the bottom so the carrots are evenly submerged.",
+      "duration_minutes": 3.0,
+      "visual_cue": "Creamy pale-orange bath covering the carrot strands evenly",
+      "original_phrase": "Ek litre full-cream doodh daal ke chala do.",
+      "timestamp_seconds": 145
+    },
+    {
+      "number": 6,
+      "instruction": "Bring the milk to a gentle boil, then lower to medium-low heat and simmer slowly, stirring occasionally to prevent scorching.",
+      "duration_minutes": 25.0,
+      "visual_cue": "Steady soft simmering bubbles with milk slowly thickening into light cream",
+      "original_phrase": "Doodh ko dheere dheere pakne do.",
+      "timestamp_seconds": 175
+    },
+    {
+      "number": 7,
+      "instruction": "Keep reducing the milk while stirring more frequently as the liquid level drops and the carrots turn tender.",
+      "duration_minutes": 12.0,
+      "visual_cue": "Color shifts from pale orange to a deeper, richer reddish-orange hue",
+      "original_phrase": "Jab rang badalne lage tab beech-beech mein chalate raho.",
+      "timestamp_seconds": 245
+    },
+    {
+      "number": 8,
+      "instruction": "Stir in the sugar until completely dissolved and let the freshly released syrup cook back down.",
+      "duration_minutes": 5.0,
+      "visual_cue": "Mixture turns briefly glossy and loose before thickening again",
+      "original_phrase": "Cheeni andaaz se daal ke achhe se ghulne do.",
+      "timestamp_seconds": 290
+    },
+    {
+      "number": 9,
+      "instruction": "Add the crumbled khoya (mawa) and roast (bhoonna) continuously over medium-low heat so it melts evenly into the carrots.",
+      "duration_minutes": 7.0,
+      "visual_cue": "Rich, grainy fudge-like texture starting to hold its shape off the spatula",
+      "original_phrase": "Ab isko achhe se bhoonna hai.",
+      "timestamp_seconds": 335
+    },
+    {
+      "number": 10,
+      "instruction": "Mix in freshly crushed cardamom (elaichi) and continue slow roasting until the remaining moisture evaporates.",
+      "duration_minutes": 3.0,
+      "visual_cue": "Halwa pulls away from the pan sides and tiny beads of ghee appear along the edges",
+      "original_phrase": "Bas itna pakao ki ghee alag dikhne lage.",
+      "timestamp_seconds": 375
+    },
+    {
+      "number": 11,
+      "instruction": "Fold in the chopped cashews, almonds, and raisins and stir for a minute so they warm through without losing crunch.",
+      "duration_minutes": 1.5,
+      "visual_cue": "Raisins plump slightly while nuts remain glossy and evenly distributed",
+      "original_phrase": "Ab kaju, badam aur kishmish daal ke mila do.",
+      "timestamp_seconds": 405
+    },
+    {
+      "number": 12,
+      "instruction": "Transfer the halwa to a serving bowl, top with chopped pistachios, and serve warm.",
+      "duration_minutes": 1.0,
+      "visual_cue": "Deep glossy ruby-orange halwa contrasted with bright green pistachios on top",
+      "original_phrase": "Upar se thode pista daal ke garma-garam paroso.",
+      "timestamp_seconds": 455
+    }
+  ],
+  "dadi_tips": [
+    "Choose seasonal red winter carrots (laal gajar) with a thin core; they are naturally sweeter and give the halwa its deep color.",
+    "Use a heavy-bottomed kadhai and scrape the bottom corners regularly while the milk reduces so nothing sticks or scorches.",
+    "Wait until most of the milk has evaporated before adding sugar—adding it too early slows softening and releases excess water.",
+    "Grind green cardamom (elaichi) seeds fresh right before adding for a much brighter aroma than pre-ground powder.",
+    "Do not rush the final roast (bhoonna); keep cooking until moisture is gone and faint specks of ghee glisten along the edges.",
+    "Toast cashews and almonds briefly in a spoon of ghee before folding them in if you prefer extra crunch against the soft halwa."
+  ]
+}

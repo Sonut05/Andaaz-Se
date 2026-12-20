@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fff8ec;
+  --color-parchment: #fffdf9;
+  --color-sand: #f7ead4;
+  --color-cream-border: #e6d5bc;
+  --color-saffron: #e8751a;
+  --color-saffron-dark: #c95f0d;
+  --color-saffron-soft: #fdecd9;
+  --color-gold: #c98a1c;
+  --color-cardamom: #436642;
+  --color-cardamom-soft: #e8f0e6;
+  --color-terracotta: #b8432e;
+  --color-terracotta-soft: #fae8e4;
+  --color-ink: #3a2618;
+  --color-ink-muted: #6c4f3b;
+  --color-ink-subtle: #8f725c;
+
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --shadow-warm: 0 12px 32px -14px rgba(58, 38, 24, 0.14);
+  --shadow-warm-sm: 0 4px 16px -8px rgba(58, 38, 24, 0.12);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scaleX(0.95);
+  }
+  45% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scaleX(1.08);
+  }
+}
+
+@keyframes gentle-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 67, 46, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(184, 67, 46, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 67, 46, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s ease-out both;
+}
+
+.animate-steam-1 {
+  animation: steam-rise 2.4s ease-in-out infinite;
+}
+
+.animate-steam-2 {
+  animation: steam-rise 2.4s ease-in-out 0.7s infinite;
+}
+
+.animate-steam-3 {
+  animation: steam-rise 2.4s ease-in-out 1.4s infinite;
+}
+
+.animate-gentle-bob {
+  animation: gentle-bob 3s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+.hero-glow {
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(232, 117, 26, 0.12), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 85% 15%, rgba(201, 138, 28, 0.08), transparent 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-steam-1,
+  .animate-steam-2,
+  .animate-steam-3,
+  .animate-gentle-bob,
+  .animate-pulse-ring {
+    animation: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #24160d !important;
+    font-size: 11pt;
+  }
+
+  .hero-glow {
+    background: none !important;
+  }
+
+  .print-reset-card {
+    box-shadow: none !important;
+    border-color: #d7c7b2 !important;
+    background: #ffffff !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
