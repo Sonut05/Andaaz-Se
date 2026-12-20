@@ -20,3 +20,5 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://andaaz-[a-z0-9-]+-sonutiwari042006-1649s-projects\.vercel\.app$

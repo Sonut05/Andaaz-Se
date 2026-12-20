@@ -139,6 +139,31 @@ def test_cors_allows_localhost_5173() -> None:
     assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
+def test_cors_allows_vercel_preview_regex_and_blocks_unrelated_origins() -> None:
+    preview_origin = (
+        "https://andaaz-6v77n4o0y-sonutiwari042006-1649s-projects.vercel.app"
+    )
+    allowed = client.options(
+        "/api/process-video",
+        headers={
+            "Origin": preview_origin,
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert allowed.status_code == 200
+    assert allowed.headers.get("access-control-allow-origin") == preview_origin
+
+    blocked = client.options(
+        "/api/process-video",
+        headers={
+            "Origin": "https://evil-site.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert blocked.status_code == 400
+    assert blocked.headers.get("access-control-allow-origin") is None
+
+
 def test_demo_recipe_returns_gajar_ka_halwa_and_demo_headers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

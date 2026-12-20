@@ -52,6 +52,11 @@ UPLOAD_CHUNK_SIZE_BYTES: int = 1024 * 1024  # 1 MB
 DEMO_RECIPE_PATH: Path = Path(__file__).resolve().parent / "cache" / "demo_recipe.json"
 
 
+DEFAULT_CORS_ORIGIN_REGEX: str = (
+    r"^https://andaaz-[a-z0-9-]+-sonutiwari042006-1649s-projects\.vercel\.app$"
+)
+
+
 def _get_allowed_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "").strip()
     if raw:
@@ -59,6 +64,11 @@ def _get_allowed_origins() -> list[str]:
         if origins:
             return origins
     return ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def _get_allowed_origin_regex() -> str:
+    raw = os.getenv("CORS_ORIGIN_REGEX", "").strip()
+    return raw or DEFAULT_CORS_ORIGIN_REGEX
 
 
 @asynccontextmanager
@@ -80,6 +90,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_get_allowed_origins(),
+    allow_origin_regex=_get_allowed_origin_regex(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
