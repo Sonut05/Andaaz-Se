@@ -1,6 +1,7 @@
 """Automated backend tests for Andaaz Se (Phase 2 + Phase 3)."""
 
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -17,9 +18,11 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+import aws_service  # noqa: E402
 import database  # noqa: E402
 import gemini_service  # noqa: E402
 import main  # noqa: E402
+import worker  # noqa: E402
 from schemas import Ingredient, Recipe, Step  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
@@ -945,3 +948,170 @@ def test_video_cache_skips_second_gemini_call_and_saves_to_user_cookbook(
     my_recipes = client.get("/api/recipes", headers=user_headers).json()
     assert len(my_recipes) == 1
     assert my_recipes[0]["source"] == "cache"
+
+
+# ---------------------------------------------------------------------------
+# AWS S3 Presigned Upload, SQS Jobs, Worker, Cache & Secrets Manager Tests
+# ---------------------------------------------------------------------------
+
+
+def test_aws_presign_upload_validation_and_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("AWS_S3_BUCKET", raising=False)
+    unconf = client.post(
+        "/api/aws/presign-upload",
+        json={"filename": "clip.mp4", "content_type": "video/mp4", "file_size": 1000},
+    )
+    assert unconf.status_code == 503
+
+    monkeypatch.setenv("AWS_S3_BUCKET", "andaaz-test-bucket")
+    monkeypatch.setenv("AWS_REGION", "ap-south-1")
+
+    fake_s3 = MagicMock()
+    fake_s3.generate_presigned_url.return_value = "https://s3.example.com/presigned-put"
+    monkeypatch.setattr(aws_service, "get_s3_client", lambda: fake_s3)
+
+    ok = client.post(
+        "/api/aws/presign-upload",
+        json={"filename": "../evil/dadi.mp4", "content_type": "video/mp4", "file_size": 2048},
+    )
+    assert ok.status_code == 200
+    body = ok.json()
+    assert body["upload_url"] == "https://s3.example.com/presigned-put"
+    assert body["s3_key"].startswith("uploads/")
+    assert body["s3_key"].endswith(".mp4")
+    assert body["bucket"] == "andaaz-test-bucket"
+    assert body["required_headers"]["x-amz-server-side-encryption"] == "AES256"
+
+    bad_ext = client.post(
+        "/api/aws/presign-upload",
+        json={"filename": "bad.avi", "content_type": "video/x-msvideo", "file_size": 100},
+    )
+    assert bad_ext.status_code == 415
+
+    too_big = client.post(
+        "/api/aws/presign-upload",
+        json={
+            "filename": "huge.mp4",
+            "content_type": "video/mp4",
+            "file_size": 101 * 1024 * 1024,
+        },
+    )
+    assert too_big.status_code == 413
+
+
+def test_aws_sqs_job_worker_pipeline_cache_and_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AWS_S3_BUCKET", "andaaz-test-bucket")
+    monkeypatch.setenv("AWS_SQS_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/123/jobs")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+    fake_sqs = MagicMock()
+    fake_sqs.send_message.return_value = {"MessageId": "msg-1"}
+    monkeypatch.setattr(aws_service, "get_sqs_client", lambda: fake_sqs)
+
+    video_bytes = b"s3-cooking-video-sample-bytes"
+
+    def _make_fake_s3() -> MagicMock:
+        s3 = MagicMock()
+        stream = MagicMock()
+        stream.read.side_effect = [video_bytes, b""]
+        s3.get_object.return_value = {"Body": stream}
+        return s3
+
+    fake_s3 = _make_fake_s3()
+    monkeypatch.setattr(aws_service, "get_s3_client", lambda: fake_s3)
+
+    fake_genai = _make_fake_genai_client(remote_name="files/s3-job-1")
+    monkeypatch.setattr(gemini_service, "get_client", lambda: fake_genai)
+
+    # Bad key rejected
+    assert (
+        client.post(
+            "/api/aws/jobs",
+            json={
+                "s3_key": "other/hack.mp4",
+                "filename": "hack.mp4",
+                "content_type": "video/mp4",
+            },
+        ).status_code
+        == 400
+    )
+
+    # Queue job 1
+    user_headers = _register_and_get_headers("s3user@example.com", name="S3 User")
+    job_res = client.post(
+        "/api/aws/jobs",
+        headers=user_headers,
+        json={
+            "s3_key": "uploads/job1.mp4",
+            "filename": "dal.mp4",
+            "content_type": "video/mp4",
+        },
+    )
+    assert job_res.status_code == 202
+    job_id = job_res.json()["job_id"]
+    assert job_res.json()["status"] == "pending"
+    assert fake_sqs.send_message.call_count == 1
+
+    # Execute worker for job 1 (cache miss -> Gemini)
+    worker.process_job_record(job_id)
+
+    status_res = client.get(f"/api/aws/jobs/{job_id}")
+    assert status_res.status_code == 200
+    status_body = status_res.json()
+    assert status_body["status"] == "completed"
+    assert status_body["source"] == "gemini"
+    assert status_body["recipe"]["title"] == "Dadi's Aloo Gobi"
+    assert status_body["share_id"]
+    fake_s3.delete_object.assert_called_with(
+        Bucket="andaaz-test-bucket", Key="uploads/job1.mp4"
+    )
+    assert fake_genai.models.generate_content.call_count == 1
+
+    # Queue job 2 with identical S3 video bytes -> hits VideoCache, skips Gemini!
+    fake_s3_2 = _make_fake_s3()
+    monkeypatch.setattr(aws_service, "get_s3_client", lambda: fake_s3_2)
+    job_res_2 = client.post(
+        "/api/aws/jobs",
+        headers=user_headers,
+        json={
+            "s3_key": "uploads/job2.mp4",
+            "filename": "dal_copy.mp4",
+            "content_type": "video/mp4",
+        },
+    )
+    job_id_2 = job_res_2.json()["job_id"]
+    worker.process_job_record(job_id_2)
+
+    status_2 = client.get(f"/api/aws/jobs/{job_id_2}").json()
+    assert status_2["status"] == "completed"
+    assert status_2["source"] == "cache"
+    assert fake_genai.models.generate_content.call_count == 1
+    fake_s3_2.delete_object.assert_called_with(
+        Bucket="andaaz-test-bucket", Key="uploads/job2.mp4"
+    )
+
+    assert client.get("/api/aws/jobs/missing-id").status_code == 404
+
+
+def test_aws_secrets_manager_loader(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AWS_SECRETS_MANAGER_SECRET_NAME", "andaaz-se/prod")
+    monkeypatch.setenv("EXISTING_KEY", "keep-me")
+    monkeypatch.delenv("LOADED_FROM_AWS", raising=False)
+
+    fake_sm = MagicMock()
+    fake_sm.get_secret_value.return_value = {
+        "SecretString": json.dumps(
+            {"EXISTING_KEY": "overwrite-attempt", "LOADED_FROM_AWS": "ok-value"}
+        )
+    }
+    monkeypatch.setattr(aws_service, "get_secrets_client", lambda: fake_sm)
+
+    assert aws_service.load_secrets_from_aws() is True
+    assert os.environ["EXISTING_KEY"] == "keep-me"
+    assert os.environ["LOADED_FROM_AWS"] == "ok-value"
+    monkeypatch.delenv("LOADED_FROM_AWS", raising=False)

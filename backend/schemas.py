@@ -230,3 +230,48 @@ class SavedRecipeDetail(SavedRecipeSummary):
     """Full persisted recipe returned for shareable links and cookbook view."""
 
     recipe: Recipe
+
+
+class PresignUploadRequest(BaseModel):
+    """Request payload for a direct browser-to-S3 presigned PUT upload URL."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_type: str = Field(..., min_length=1, max_length=100)
+    file_size: int | None = Field(default=None, ge=0)
+
+
+class PresignUploadResponse(BaseModel):
+    """Short-lived S3 presigned upload details."""
+
+    upload_url: str
+    s3_key: str
+    bucket: str
+    region: str
+    content_type: str
+    expires_in: int
+    required_headers: dict[str, str]
+
+
+class CreateJobRequest(BaseModel):
+    """Request payload to queue an uploaded S3 video for background extraction."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    s3_key: str = Field(..., min_length=1, max_length=512)
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_type: str = Field(..., min_length=1, max_length=100)
+
+
+class JobStatusResponse(BaseModel):
+    """Status payload for a background SQS video-processing job."""
+
+    job_id: str
+    status: Literal["pending", "processing", "completed", "failed"]
+    share_id: str | None = None
+    source: str | None = None
+    error_message: str | None = None
+    recipe: Recipe | None = None
+    created_at: str
+    updated_at: str

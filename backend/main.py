@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import tempfile
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -21,13 +22,22 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
+import aws_service  # noqa: E402
+
+aws_service.load_secrets_from_aws()
+aws_service.configure_logging()
+
 import auth  # noqa: E402
 import database  # noqa: E402
 import gemini_service  # noqa: E402
 from schemas import (  # noqa: E402
     AuthResponse,
+    CreateJobRequest,
     ErrorResponse,
     HealthResponse,
+    JobStatusResponse,
+    PresignUploadRequest,
+    PresignUploadResponse,
     Recipe,
     SavedRecipeDetail,
     SavedRecipeSummary,
@@ -410,6 +420,17 @@ async def gemini_exception_handler(
     )
 
 
+@app.exception_handler(aws_service.AwsServiceError)
+async def aws_exception_handler(
+    request: Request,
+    exc: aws_service.AwsServiceError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.user_message},
+    )
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(
     request: Request,
@@ -724,3 +745,131 @@ async def process_video(
     finally:
         _cleanup_temp_file(temp_path)
         await file.close()
+
+
+# ---------------------------------------------------------------------------
+# AWS S3 Presigned Uploads & SQS Background Jobs (Phases 2–4)
+# ---------------------------------------------------------------------------
+
+
+@app.post(
+    "/api/aws/presign-upload",
+    response_model=PresignUploadResponse,
+    responses={
+        400: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+        415: {"model": ErrorResponse},
+        502: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
+)
+def presign_s3_upload(payload: PresignUploadRequest) -> PresignUploadResponse:
+    """Return a short-lived S3 presigned PUT URL for direct browser video upload."""
+    result = aws_service.create_presigned_upload_url(
+        filename=payload.filename,
+        content_type=payload.content_type,
+        file_size=payload.file_size,
+    )
+    return PresignUploadResponse(**result)
+
+
+@app.post(
+    "/api/aws/jobs",
+    response_model=JobStatusResponse,
+    status_code=202,
+    responses={
+        400: {"model": ErrorResponse},
+        502: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
+)
+def create_background_job(
+    payload: CreateJobRequest,
+    current_user: database.User | None = Depends(auth.get_optional_user),
+    db: Session = Depends(database.get_db),
+) -> JobStatusResponse:
+    """Persist a JobRecord and enqueue it on Amazon SQS for background extraction."""
+    if not payload.s3_key.startswith("uploads/"):
+        raise HTTPException(status_code=400, detail="Invalid S3 object key.")
+    aws_service.validate_s3_upload_request(
+        filename=payload.filename,
+        content_type=payload.content_type,
+    )
+    if not aws_service.is_sqs_configured():
+        raise aws_service.AwsConfigError(
+            "AWS SQS is not configured. Set AWS_SQS_QUEUE_URL in backend/.env."
+        )
+
+    job_id = str(uuid.uuid4())
+    job = database.JobRecord(
+        job_id=job_id,
+        user_id=current_user.id if current_user else None,
+        s3_key=payload.s3_key,
+        filename=Path(payload.filename).name,
+        content_type=payload.content_type.split(";", 1)[0].strip().lower(),
+        status="pending",
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+
+    try:
+        aws_service.enqueue_video_job(
+            job_id=job.job_id,
+            s3_key=job.s3_key,
+            filename=job.filename,
+            content_type=job.content_type,
+            user_id=job.user_id,
+        )
+    except Exception:
+        job.status = "failed"
+        job.error_message = "Unable to enqueue processing job."
+        db.commit()
+        raise
+
+    return JobStatusResponse(
+        job_id=job.job_id,
+        status=job.status,
+        share_id=job.share_id,
+        source=job.source,
+        error_message=job.error_message,
+        recipe=None,
+        created_at=job.created_at.isoformat(),
+        updated_at=job.updated_at.isoformat(),
+    )
+
+
+@app.get(
+    "/api/aws/jobs/{job_id}",
+    response_model=JobStatusResponse,
+    responses={404: {"model": ErrorResponse}},
+)
+def get_background_job_status(
+    job_id: str,
+    db: Session = Depends(database.get_db),
+) -> JobStatusResponse:
+    """Return status and (when completed) validated Recipe for an SQS job."""
+    job = db.get(database.JobRecord, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Processing job not found.")
+
+    recipe: Recipe | None = None
+    if job.status == "completed" and job.share_id:
+        saved = db.scalars(
+            select(database.SavedRecipe).where(
+                database.SavedRecipe.share_id == job.share_id
+            )
+        ).first()
+        if saved is not None:
+            recipe = Recipe.model_validate(saved.recipe_json)
+
+    return JobStatusResponse(
+        job_id=job.job_id,
+        status=job.status,
+        share_id=job.share_id,
+        source=job.source,
+        error_message=job.error_message,
+        recipe=recipe,
+        created_at=job.created_at.isoformat(),
+        updated_at=job.updated_at.isoformat(),
+    )

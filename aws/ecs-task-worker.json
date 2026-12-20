@@ -1,0 +1,48 @@
+{
+  "family": "andaaz-se-worker",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::YOUR-ACCOUNT-ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::YOUR-ACCOUNT-ID:role/AndaazSeTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "andaaz-se-worker",
+      "image": "YOUR-ACCOUNT-ID.dkr.ecr.ap-south-1.amazonaws.com/andaaz-se-backend:latest",
+      "essential": true,
+      "command": ["python", "worker.py"],
+      "environment": [
+        { "name": "AWS_REGION", "value": "ap-south-1" },
+        { "name": "AWS_S3_BUCKET", "value": "YOUR-BUCKET-NAME" },
+        { "name": "AWS_SQS_QUEUE_URL", "value": "YOUR-SQS-QUEUE-URL" },
+        { "name": "GEMINI_MODEL", "value": "gemini-3.5-flash-lite" },
+        { "name": "GEMINI_FALLBACK_MODEL", "value": "gemini-3.5-flash" },
+        { "name": "LOG_FORMAT", "value": "json" },
+        { "name": "LOG_LEVEL", "value": "INFO" }
+      ],
+      "secrets": [
+        {
+          "name": "GEMINI_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:YOUR-ACCOUNT-ID:secret:andaaz-se/prod:GEMINI_API_KEY::"
+        },
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:YOUR-ACCOUNT-ID:secret:andaaz-se/prod:DATABASE_URL::"
+        },
+        {
+          "name": "JWT_SECRET_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:YOUR-ACCOUNT-ID:secret:andaaz-se/prod:JWT_SECRET_KEY::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/andaaz-se-worker",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "worker"
+        }
+      }
+    }
+  ]
+}
